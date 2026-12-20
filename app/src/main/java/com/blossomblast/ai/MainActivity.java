@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(14),dp(14),dp(14),dp(18)); root.setBackgroundColor(Color.rgb(12,15,28));
         ScrollView scroll=new ScrollView(this); scroll.addView(root);
         TextView title=label("BLOSSOM BLAST AI",25,Color.rgb(255,105,180)); title.setTypeface(null,1);
-        root.addView(title); root.addView(label("SMART MOVE ADVISOR • 0.7.0",13,Color.LTGRAY));
+        root.addView(title); root.addView(label("SMART MOVE ADVISOR • 0.8.0",13,Color.LTGRAY));
         TextView intro=label("1. Chọn ảnh. 2. Chạm tâm từng hoa để thêm; chạm điểm đã đánh dấu để sửa màu/xóa. 3. Tìm nước đi.",14,Color.WHITE);
         intro.setPadding(0,dp(12),0,dp(8)); root.addView(intro);
         Button pick=button("CHỌN ẢNH CHỤP BÀN CHƠI"); pick.setOnClickListener(v->chooseImage()); root.addView(pick);
@@ -169,9 +169,9 @@ public class MainActivity extends Activity {
         resultView=label("Kết quả gợi ý sẽ hiển thị ở đây.",13,Color.WHITE);
         resultView.setGravity(Gravity.START); resultView.setPadding(dp(12),dp(14),dp(12),dp(14));
         resultView.setBackgroundColor(Color.rgb(35,39,57)); root.addView(resultView);
-        TextView note=label("Bản 0.7.0 là bộ gợi ý bán tự động. Có thể chạm lại điểm để sửa màu hoặc xóa; quan hệ kề được ước lượng theo khoảng cách lân cận từng điểm. Người chơi phải kiểm tra đường nối hợp lệ theo luật game; chưa tự nhận diện hoặc tự chơi.",12,Color.LTGRAY);
+        TextView note=label("Bản 0.8.0 là bộ gợi ý bán tự động. Có thể chạm lại điểm để sửa màu hoặc xóa; quan hệ kề được ước lượng theo khoảng cách lân cận từng điểm. Người chơi phải kiểm tra đường nối hợp lệ theo luật game; chưa tự nhận diện hoặc tự chơi.",12,Color.LTGRAY);
         note.setPadding(0,dp(12),0,dp(6)); root.addView(note);
-        root.addView(label("Vivo V2425A • BlossomBlastAI 0.7.0",11,Color.GRAY));
+        Button accessibility=button("BẬT BẢNG AI NỔI");\n        accessibility.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));\n        root.addView(accessibility);\n        root.addView(label("0.8.0: có bảng nổi và chụp màn hình thủ công; nhận diện hoa và tự chạm chưa được bật.",12,Color.LTGRAY));\n        root.addView(label("Vivo V2425A • BlossomBlastAI 0.8.0",11,Color.GRAY));
         setContentView(scroll);
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
