@@ -34,6 +34,22 @@ public class BoardEditorView extends View {
     public void setListener(Listener l) { listener=l; }
     public void setBitmap(Bitmap b) { bitmap=b; points.clear(); suggestedPath.clear(); invalidate(); }
     public void addPoint(float x, float y, String color) { points.add(new Point(x,y,color)); suggestedPath.clear(); invalidate(); }
+    public int findNearestPoint(float x,float y,float radius) {
+        int found=-1; double best=(double)radius*radius;
+        for(int i=0;i<points.size();i++) {
+            Point p=points.get(i); double dx=p.x-x,dy=p.y-y,d=dx*dx+dy*dy;
+            if(d<=best) { best=d; found=i; }
+        }
+        return found;
+    }
+    public void setPointColor(int index,String color) {
+        if(index>=0 && index<points.size()) points.set(index,new Point(points.get(index).x,points.get(index).y,color));
+        suggestedPath.clear(); invalidate();
+    }
+    public void removePoint(int index) {
+        if(index>=0 && index<points.size()) points.remove(index);
+        suggestedPath.clear(); invalidate();
+    }
     public void undoPoint() { if(!points.isEmpty()) points.remove(points.size()-1); suggestedPath.clear(); invalidate(); }
     public void clearPoints() { points.clear(); suggestedPath.clear(); invalidate(); }
     public List<Point> getPoints() { return new ArrayList<>(points); }
