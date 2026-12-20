@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
         np.topMargin = dp(22);
         root.addView(notice, np);
 
-        TextView footer = text("Vivo V2425A • BlossomBlastAI 0.2.0", 11, Color.GRAY);
+        TextView footer = text("Vivo V2425A • BlossomBlastAI 0.3.0", 11, Color.GRAY);
         footer.setPadding(0, dp(18), 0, 0);
         root.addView(footer);
 
