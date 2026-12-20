@@ -61,6 +61,14 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
 
+      - name: Verify accessibility service sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f app/src/main/java/com/blossomblast/ai/BlossomAccessibilityService.java
+          test -f app/src/main/res/xml/blossom_accessibility_service.xml
+          grep -q 'BlossomAccessibilityService' app/src/main/AndroidManifest.xml
+
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace assembleDebug
 
