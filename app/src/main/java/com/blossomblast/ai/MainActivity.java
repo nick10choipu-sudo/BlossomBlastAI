@@ -1,6 +1,7 @@
 package com.blossomblast.ai;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -57,17 +58,14 @@ public class MainActivity extends Activity {
     private double distance(BoardEditorView.Point a,BoardEditorView.Point b) {
         double dx=a.x-b.x,dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy);
     }
-    private double adjacencyThreshold(List<BoardEditorView.Point> p) {
-        ArrayList<Double> nearest=new ArrayList<>();
+    private double[] localSpacing(List<BoardEditorView.Point> p) {
+        double[] nearest=new double[p.size()];
         for(int i=0;i<p.size();i++) {
-            double d=Double.MAX_VALUE;
-            for(int j=0;j<p.size();j++) if(i!=j) d=Math.min(d,distance(p.get(i),p.get(j)));
-            if(d<Double.MAX_VALUE) nearest.add(d);
+            nearest[i]=Double.MAX_VALUE;
+            for(int j=0;j<p.size();j++) if(i!=j)
+                nearest[i]=Math.min(nearest[i],distance(p.get(i),p.get(j)));
         }
-        if(nearest.isEmpty()) return 0;
-        Collections.sort(nearest);
-        double median=nearest.get(nearest.size()/2);
-        return median*1.62;
+        return nearest;
     }
     private void dfs(int current,List<List<Integer>> graph,boolean[] used,
                      ArrayList<Integer> path,ArrayList<Integer> best,int[] budget) {
@@ -83,14 +81,17 @@ public class MainActivity extends Activity {
         int n=points.size();
         ArrayList<Integer> best=new ArrayList<>();
         if(n<3) return best;
-        double threshold=adjacencyThreshold(points);
+        double[] spacing=localSpacing(points);
         ArrayList<List<Integer>> graph=new ArrayList<>();
         for(int i=0;i<n;i++) graph.add(new ArrayList<>());
         for(int i=0;i<n;i++) for(int j=i+1;j<n;j++) {
             if(points.get(i).color.equals(points.get(j).color) &&
                     !points.get(i).color.equals("KHÔNG RÕ") &&
-                    distance(points.get(i),points.get(j))<=threshold) {
-                graph.get(i).add(j); graph.get(j).add(i);
+                    spacing[i]<Double.MAX_VALUE && spacing[j]<Double.MAX_VALUE) {
+                double localLimit=1.58*Math.min(spacing[i],spacing[j]);
+                if(distance(points.get(i),points.get(j))<=localLimit) {
+                    graph.get(i).add(j); graph.get(j).add(i);
+                }
             }
         }
         boolean[] used=new boolean[n];
@@ -101,6 +102,25 @@ public class MainActivity extends Activity {
             used[start]=false;
         }
         return best;
+    }
+    private void editPoint(float x,float y) {
+        int index=boardView.findNearestPoint(x,y,Math.max(24,Math.min(boardBitmap.getWidth(),boardBitmap.getHeight())/35f));
+        if(index<0) {
+            String detected=classifyAt(x,y);
+            boardView.addPoint(x,y,detected);
+            pointStatus.setText("Đã đánh dấu "+boardView.getPoints().size()+" điểm. Màu: "+detected);
+            resultView.setText("Đã thêm điểm. Chạm vào điểm đã đánh dấu để sửa màu hoặc xóa.");
+            return;
+        }
+        final int selected=index;
+        String[] options={"ĐỎ","CAM","VÀNG","LỤC","LAM","XANH DƯƠNG","TÍM","HỒNG","XÓA ĐIỂM"};
+        new AlertDialog.Builder(this).setTitle("Sửa bông hoa #"+(selected+1))
+            .setItems(options,(dialog,which)->{
+                if(which==8) boardView.removePoint(selected);
+                else boardView.setPointColor(selected,options[which]);
+                pointStatus.setText("Đã cập nhật điểm hoa. Tổng: "+boardView.getPoints().size());
+                resultView.setText("Bàn đã thay đổi. Nhấn TÌM NƯỚC ĐI để tính lại.");
+            }).show();
     }
     private void solve() {
         List<BoardEditorView.Point> points=boardView.getPoints();
@@ -130,19 +150,14 @@ public class MainActivity extends Activity {
         root.setPadding(dp(14),dp(14),dp(14),dp(18)); root.setBackgroundColor(Color.rgb(12,15,28));
         ScrollView scroll=new ScrollView(this); scroll.addView(root);
         TextView title=label("BLOSSOM BLAST AI",25,Color.rgb(255,105,180)); title.setTypeface(null,1);
-        root.addView(title); root.addView(label("SMART MOVE ADVISOR • 0.6.0",13,Color.LTGRAY));
-        TextView intro=label("1. Chọn ảnh bàn chơi. 2. Chạm vào tâm từng bông hoa để đánh dấu. 3. Nhấn tìm nước đi.",14,Color.WHITE);
+        root.addView(title); root.addView(label("SMART MOVE ADVISOR • 0.7.0",13,Color.LTGRAY));
+        TextView intro=label("1. Chọn ảnh. 2. Chạm tâm từng hoa để thêm; chạm điểm đã đánh dấu để sửa màu/xóa. 3. Tìm nước đi.",14,Color.WHITE);
         intro.setPadding(0,dp(12),0,dp(8)); root.addView(intro);
         Button pick=button("CHỌN ẢNH CHỤP BÀN CHƠI"); pick.setOnClickListener(v->chooseImage()); root.addView(pick);
         imageStatus=label("Chưa chọn ảnh.",12,Color.LTGRAY); root.addView(imageStatus);
         boardView=new BoardEditorView(this);
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(430)); bp.topMargin=dp(8); root.addView(boardView,bp);
-        boardView.setListener((x,y)->{
-            String color=classifyAt(x,y);
-            boardView.addPoint(x,y,color);
-            pointStatus.setText("Đã đánh dấu "+boardView.getPoints().size()+" điểm. Điểm mới: "+color);
-            resultView.setText("Đã cập nhật bàn. Nhấn TÌM NƯỚC ĐI để tính lại.");
-        });
+        boardView.setListener((x,y)->editPoint(x,y));
         LinearLayout actions=new LinearLayout(this);
         Button undo=button("HOÀN TÁC"), clear=button("XÓA ĐIỂM");
         actions.addView(undo,new LinearLayout.LayoutParams(0,-2,1));
@@ -154,9 +169,9 @@ public class MainActivity extends Activity {
         resultView=label("Kết quả gợi ý sẽ hiển thị ở đây.",13,Color.WHITE);
         resultView.setGravity(Gravity.START); resultView.setPadding(dp(12),dp(14),dp(12),dp(14));
         resultView.setBackgroundColor(Color.rgb(35,39,57)); root.addView(resultView);
-        TextView note=label("Bản 0.6.0 là bộ gợi ý bán tự động: người chơi đánh dấu tâm hoa, ứng dụng phân loại màu và tìm chuỗi liền kề. Không tự chạm hoặc tự chơi; kết quả phụ thuộc độ chính xác khi đánh dấu và luật nối thực tế của màn chơi.",12,Color.LTGRAY);
+        TextView note=label("Bản 0.7.0 là bộ gợi ý bán tự động. Có thể chạm lại điểm để sửa màu hoặc xóa; quan hệ kề được ước lượng theo khoảng cách lân cận từng điểm. Người chơi phải kiểm tra đường nối hợp lệ theo luật game; chưa tự nhận diện hoặc tự chơi.",12,Color.LTGRAY);
         note.setPadding(0,dp(12),0,dp(6)); root.addView(note);
-        root.addView(label("Vivo V2425A • BlossomBlastAI 0.6.0",11,Color.GRAY));
+        root.addView(label("Vivo V2425A • BlossomBlastAI 0.7.0",11,Color.GRAY));
         setContentView(scroll);
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
