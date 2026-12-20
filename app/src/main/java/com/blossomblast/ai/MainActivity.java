@@ -62,17 +62,28 @@ public class MainActivity extends Activity {
         intent.setType("image/*");
         startActivityForResult(intent, REQUEST_IMAGE);
     }
-    private String colorName(float hue, float saturation, float value) {
-        if (saturation < 0.20f || value < 0.18f) return "KHÔNG RÕ";
-        if (hue < 12 || hue >= 345) return "ĐỎ";
-        if (hue < 38) return "CAM";
-        if (hue < 68) return "VÀNG";
-        if (hue < 155) return "LỤC";
-        if (hue < 195) return "LAM";
-        if (hue < 255) return "XANH DƯƠNG";
-        if (hue < 290) return "TÍM";
-        if (hue < 345) return "HỒNG";
-        return "KHÔNG RÕ";
+    private int hueBucket(float hue) {
+        if (hue < 15 || hue >= 345) return 0; // red
+        if (hue < 40) return 1;               // orange
+        if (hue < 70) return 2;               // yellow
+        if (hue < 165) return 3;              // green
+        if (hue < 200) return 4;              // cyan
+        if (hue < 255) return 5;              // blue
+        if (hue < 290) return 6;              // purple
+        return 7;                             // pink
+    }
+    private String bucketName(int bucket) {
+        switch(bucket) {
+            case 0: return "ĐỎ";
+            case 1: return "CAM";
+            case 2: return "VÀNG";
+            case 3: return "LỤC";
+            case 4: return "LAM";
+            case 5: return "XANH DƯƠNG";
+            case 6: return "TÍM";
+            case 7: return "HỒNG";
+            default: return "KHÔNG RÕ";
+        }
     }
     private String analyzeCell(int left, int top, int right, int bottom) {
         int insetX = Math.max(1, (right-left)/5), insetY = Math.max(1, (bottom-top)/5);
@@ -83,7 +94,7 @@ public class MainActivity extends Activity {
                 int pixel = boardBitmap.getPixel(x,y);
                 Color.colorToHSV(pixel,hsv);
                 if (hsv[1] < 0.20f || hsv[2] < 0.18f) continue;
-                int bin = Math.min(7, (int)(hsv[0]/45f));
+                int bin = hueBucket(hsv[0]);
                 bins[bin]++; valid++;
             }
         }
