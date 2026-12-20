@@ -29,28 +29,34 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK tools (skip automatic license step)
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: '14742923'
-          accept-android-sdk-licenses: false
+      - name: Locate preinstalled Android SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager not found at $SDKMANAGER"
+            find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager -type f -print || true
+            exit 1
+          fi
+          "$SDKMANAGER" --version
 
       - name: Accept Android SDK licenses
         shell: bash
         run: |
           set -o pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/14742923/bin/sdkmanager"
-          test -x "$SDKMANAGER"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
 
       - name: Install Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/14742923/bin/sdkmanager"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
-      
+
       - name: Verify Android SDK
+        shell: bash
         run: |
           test -d "$ANDROID_HOME/platforms/android-35"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
