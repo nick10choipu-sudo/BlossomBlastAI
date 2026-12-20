@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Blossom Blast AI</string>
-    <string name="blossom_accessibility_description">Dịch vụ trợ năng của Blossom Blast AI. Chỉ thu nhận sự kiện giao diện khi người dùng bật dịch vụ; bản nền tảng chưa tự chơi game.</string>
+    <string name="blossom_accessibility_description">Dịch vụ trợ năng của Blossom Blast AI. Chỉ thu nhận sự kiện giao diện khi người dùng bật dịch vụ; bản 0.8.0 có bảng nổi và chụp màn hình theo yêu cầu; chưa tự nhận diện hoặc tự chơi game.</string>
 </resources>
