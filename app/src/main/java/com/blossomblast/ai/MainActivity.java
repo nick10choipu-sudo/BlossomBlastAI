@@ -69,14 +69,13 @@ public class MainActivity extends Activity {
         double median=nearest.get(nearest.size()/2);
         return median*1.62;
     }
-    private void dfs(int current,int color,List<List<Integer>> graph,boolean[] used,
+    private void dfs(int current,List<List<Integer>> graph,boolean[] used,
                      ArrayList<Integer> path,ArrayList<Integer> best,int[] budget) {
         if(--budget[0]<=0) return;
         if(path.size()>best.size()) { best.clear(); best.addAll(path); }
-        for(int next:graph.get(current)) if(!used[next] && color==next) {
-            // color is encoded as the point's group id in this overload.
+        for(int next:graph.get(current)) if(!used[next]) {
             used[next]=true; path.add(next);
-            dfs(next,color,graph,used,path,best,budget);
+            dfs(next,graph,used,path,best,budget);
             path.remove(path.size()-1); used[next]=false;
         }
     }
@@ -98,7 +97,7 @@ public class MainActivity extends Activity {
         int[] budget={120000};
         for(int start=0;start<n && budget[0]>0;start++) {
             used[start]=true; ArrayList<Integer> path=new ArrayList<>(); path.add(start);
-            dfs(start,start,graph,used,path,best,budget);
+            dfs(start,graph,used,path,best,budget);
             used[start]=false;
         }
         return best;
