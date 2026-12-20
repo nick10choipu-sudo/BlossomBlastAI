@@ -1,136 +1,126 @@
 package com.blossomblast.ai;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.media.MediaProjectionManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
-import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.InputStream;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class MainActivity extends Activity {
-    private static final int REQUEST_CAPTURE = 42;
-    private static final int REQUEST_IMAGE = 43;
-    private TextView captureStatus, accessStatus, imageStatus, resultView;
-    private EditText rowsInput, colsInput;
+    private static final int REQUEST_IMAGE=43;
+    private BoardEditorView boardView;
+    private TextView imageStatus, pointStatus, resultView;
     private Bitmap boardBitmap;
-    private String mode = "BOTH";
+    private int explored;
 
-    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
-    private TextView text(String value, int size, int color) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size);
-        t.setTextColor(color); t.setGravity(Gravity.CENTER); return t;
+    private int dp(float v) { return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
+    private TextView label(String s,int size,int color) {
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setGravity(Gravity.CENTER); return t;
     }
-    private Button button(String value) { Button b = new Button(this); b.setText(value); return b; }
+    private Button button(String s) { Button b=new Button(this); b.setText(s); return b; }
 
-    private boolean isAccessibilityServiceEnabled() {
-        String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (TextUtils.isEmpty(enabledServices)) return false;
-        ComponentName target = new ComponentName(this, BlossomAccessibilityService.class);
-        TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
-        splitter.setString(enabledServices);
-        while (splitter.hasNext()) {
-            ComponentName enabled = ComponentName.unflattenFromString(splitter.next());
-            if (target.equals(enabled)) return true;
-        }
-        return false;
-    }
-    private void refreshAccessibilityStatus() {
-        if (accessStatus == null) return;
-        boolean enabled = isAccessibilityServiceEnabled();
-        accessStatus.setText(enabled ? "Trợ năng: Blossom Blast AI đã được bật" :
-                "Trợ năng: chưa bật. Mở Cài đặt trợ năng để cấp quyền.");
-        accessStatus.setTextColor(enabled ? Color.rgb(100,220,140) : Color.LTGRAY);
-    }
     private void chooseImage() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        startActivityForResult(intent, REQUEST_IMAGE);
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*"); startActivityForResult(i,REQUEST_IMAGE);
     }
-    private int hueBucket(float hue) {
-        if (hue < 15 || hue >= 345) return 0; // red
-        if (hue < 40) return 1;               // orange
-        if (hue < 70) return 2;               // yellow
-        if (hue < 165) return 3;              // green
-        if (hue < 200) return 4;              // cyan
-        if (hue < 255) return 5;              // blue
-        if (hue < 290) return 6;              // purple
-        return 7;                             // pink
-    }
-    private String bucketName(int bucket) {
-        switch(bucket) {
-            case 0: return "ĐỎ";
-            case 1: return "CAM";
-            case 2: return "VÀNG";
-            case 3: return "LỤC";
-            case 4: return "LAM";
-            case 5: return "XANH DƯƠNG";
-            case 6: return "TÍM";
-            case 7: return "HỒNG";
-            default: return "KHÔNG RÕ";
-        }
-    }
-    private String analyzeCell(int left, int top, int right, int bottom) {
-        int insetX = Math.max(1, (right-left)/5), insetY = Math.max(1, (bottom-top)/5);
-        int[] bins = new int[8]; int valid = 0;
-        float[] hsv = new float[3];
-        for (int y=top+insetY; y<bottom-insetY; y+=2) {
-            for (int x=left+insetX; x<right-insetX; x+=2) {
-                int pixel = boardBitmap.getPixel(x,y);
-                Color.colorToHSV(pixel,hsv);
-                if (hsv[1] < 0.20f || hsv[2] < 0.18f) continue;
-                int bin = hueBucket(hsv[0]);
+    private String classifyAt(float x,float y) {
+        if(boardBitmap==null) return "KHÔNG RÕ";
+        int radius=Math.max(3,Math.min(14,Math.min(boardBitmap.getWidth(),boardBitmap.getHeight())/90));
+        int[] bins=new int[8]; float[] hsv=new float[3]; int valid=0;
+        int cx=Math.round(x), cy=Math.round(y);
+        for(int yy=Math.max(0,cy-radius);yy<=Math.min(boardBitmap.getHeight()-1,cy+radius);yy+=2) {
+            for(int xx=Math.max(0,cx-radius);xx<=Math.min(boardBitmap.getWidth()-1,cx+radius);xx+=2) {
+                Color.colorToHSV(boardBitmap.getPixel(xx,yy),hsv);
+                if(hsv[1]<0.35f || hsv[2]<0.25f) continue;
+                float h=hsv[0];
+                int bin=(h<15||h>=345)?0:(h<40?1:(h<70?2:(h<165?3:(h<200?4:(h<255?5:(h<290?6:7))))));
                 bins[bin]++; valid++;
             }
         }
-        if (valid < 5) return "KHÔNG RÕ";
-        int best=0;
-        for(int i=1;i<bins.length;i++) if(bins[i]>bins[best]) best=i;
-        float hue=(best*45f)+22.5f;
-        String name=bucketName(best);
-        int confidence=(int)(100f*bins[best]/valid);
-        return name+" "+confidence+"%";
+        if(valid<3) return "KHÔNG RÕ";
+        int best=0; for(int i=1;i<8;i++) if(bins[i]>bins[best]) best=i;
+        String[] names={"ĐỎ","CAM","VÀNG","LỤC","LAM","XANH DƯƠNG","TÍM","HỒNG"};
+        return names[best];
     }
-    private void analyzeBoard() {
-        if (boardBitmap == null) { imageStatus.setText("Hãy chọn ảnh chụp bàn chơi trước."); return; }
-        int rows, cols;
-        try {
-            rows=Integer.parseInt(rowsInput.getText().toString().trim());
-            cols=Integer.parseInt(colsInput.getText().toString().trim());
-        } catch(Exception e) { resultView.setText("Nhập số hàng và số cột hợp lệ."); return; }
-        if(rows<3 || rows>20 || cols<3 || cols>20) {
-            resultView.setText("Số hàng/cột phải từ 3 đến 20."); return;
+    private double distance(BoardEditorView.Point a,BoardEditorView.Point b) {
+        double dx=a.x-b.x,dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy);
+    }
+    private double adjacencyThreshold(List<BoardEditorView.Point> p) {
+        ArrayList<Double> nearest=new ArrayList<>();
+        for(int i=0;i<p.size();i++) {
+            double d=Double.MAX_VALUE;
+            for(int j=0;j<p.size();j++) if(i!=j) d=Math.min(d,distance(p.get(i),p.get(j)));
+            if(d<Double.MAX_VALUE) nearest.add(d);
         }
-        StringBuilder out=new StringBuilder();
-        out.append("KẾT QUẢ PHÂN TÍCH MÀU • ").append(rows).append(" × ").append(cols).append("\n");
-        out.append("Ảnh: ").append(boardBitmap.getWidth()).append(" × ").append(boardBitmap.getHeight()).append("\n\n");
-        int width=boardBitmap.getWidth(), height=boardBitmap.getHeight();
-        for(int r=0;r<rows;r++) {
-            out.append(String.format(Locale.US,"%02d | ",r+1));
-            int top=(int)((long)r*height/rows), bottom=(int)((long)(r+1)*height/rows);
-            for(int c=0;c<cols;c++) {
-                int left=(int)((long)c*width/cols), right=(int)((long)(c+1)*width/cols);
-                out.append(String.format(Locale.US,"%-13s",analyzeCell(left,top,right,bottom)));
+        if(nearest.isEmpty()) return 0;
+        Collections.sort(nearest);
+        double median=nearest.get(nearest.size()/2);
+        return median*1.62;
+    }
+    private void dfs(int current,int color,List<List<Integer>> graph,boolean[] used,
+                     ArrayList<Integer> path,ArrayList<Integer> best,int[] budget) {
+        if(--budget[0]<=0) return;
+        if(path.size()>best.size()) { best.clear(); best.addAll(path); }
+        for(int next:graph.get(current)) if(!used[next] && color==next) {
+            // color is encoded as the point's group id in this overload.
+            used[next]=true; path.add(next);
+            dfs(next,color,graph,used,path,best,budget);
+            path.remove(path.size()-1); used[next]=false;
+        }
+    }
+    private List<Integer> findSuggestion(List<BoardEditorView.Point> points) {
+        int n=points.size();
+        ArrayList<Integer> best=new ArrayList<>();
+        if(n<3) return best;
+        double threshold=adjacencyThreshold(points);
+        ArrayList<List<Integer>> graph=new ArrayList<>();
+        for(int i=0;i<n;i++) graph.add(new ArrayList<>());
+        for(int i=0;i<n;i++) for(int j=i+1;j<n;j++) {
+            if(points.get(i).color.equals(points.get(j).color) &&
+                    !points.get(i).color.equals("KHÔNG RÕ") &&
+                    distance(points.get(i),points.get(j))<=threshold) {
+                graph.get(i).add(j); graph.get(j).add(i);
             }
-            out.append("\n");
         }
-        out.append("\nLưu ý: Đây là nhận diện màu theo lưới đều, chưa nhận diện hình dạng/loại hoa và chưa suy luận nước đi. Cần ảnh bàn chơi rõ, cắt sát vùng bàn và nhập đúng số hàng/cột.");
-        resultView.setText(out.toString());
+        boolean[] used=new boolean[n];
+        int[] budget={120000};
+        for(int start=0;start<n && budget[0]>0;start++) {
+            used[start]=true; ArrayList<Integer> path=new ArrayList<>(); path.add(start);
+            dfs(start,start,graph,used,path,best,budget);
+            used[start]=false;
+        }
+        return best;
+    }
+    private void solve() {
+        List<BoardEditorView.Point> points=boardView.getPoints();
+        if(points.size()<3) {
+            resultView.setText("Hãy đánh dấu ít nhất 3 bông hoa cùng màu trên ảnh. Chạm vào tâm từng bông hoa.");
+            return;
+        }
+        List<Integer> path=findSuggestion(points);
+        boardView.setSuggestedPath(path);
+        if(path.size()<3) {
+            resultView.setText("Chưa tìm thấy chuỗi 3 bông cùng màu liền kề. Hãy kiểm tra các điểm đã đánh dấu, đặc biệt tâm hoa và các hoa bị bỏ sót.");
+            return;
+        }
+        StringBuilder s=new StringBuilder();
+        s.append("NƯỚC ĐI ĐỀ XUẤT\nNối ").append(path.size()).append(" bông hoa ").append(points.get(path.get(0)).color).append(".\n");
+        s.append("Thứ tự điểm: ");
+        for(int i=0;i<path.size();i++) s.append("#").append(path.get(i)+1).append(i+1==path.size()?"":" → ");
+        s.append("\nĐường nối màu vàng đã đánh dấu trên ảnh.\n\nLưu ý: gợi ý dựa trên các tâm hoa bạn đã đánh dấu; kiểm tra đường nối có hợp lệ trong game trước khi chạm. Đây chưa phải nhận diện tự động.");
+        resultView.setText(s.toString());
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -138,60 +128,49 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(12,15,28));
         getWindow().setNavigationBarColor(Color.rgb(12,15,28));
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18),dp(18),dp(18),dp(20)); root.setBackgroundColor(Color.rgb(12,15,28));
+        root.setPadding(dp(14),dp(14),dp(14),dp(18)); root.setBackgroundColor(Color.rgb(12,15,28));
         ScrollView scroll=new ScrollView(this); scroll.addView(root);
-        TextView title=text("BLOSSOM BLAST AI",25,Color.rgb(255,105,180)); title.setTypeface(null,1);
-        root.addView(title,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(text("GAME ASSISTANT • BOARD SCAN 0.5.0",12,Color.LTGRAY));
-        TextView modeTitle=text("CHẾ ĐỘ HOẠT ĐỘNG",15,Color.WHITE);
-        LinearLayout modes=new LinearLayout(this); modes.setGravity(Gravity.CENTER);
-        for(String label:new String[]{"HỖ TRỢ","TỰ ĐỘNG","BOTH"}) {
-            Button b=button(label); b.setOnClickListener(v->{mode=label; new AlertDialog.Builder(this).setMessage("Đã chọn: "+mode).setPositiveButton("OK",null).show();});
-            modes.addView(b,new LinearLayout.LayoutParams(0,-2,1));
-        }
-        root.addView(modeTitle); root.addView(modes);
-        TextView intro=text("Cấp quyền cần thiết và thử phân tích ảnh bàn hoa.",14,Color.LTGRAY);
-        intro.setPadding(0,dp(14),0,dp(8)); root.addView(intro);
-        Button capture=button("1. CHO PHÉP CHIA SẺ MÀN HÌNH");
-        capture.setOnClickListener(v->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),REQUEST_CAPTURE);});
-        root.addView(capture);
-        Button accessibility=button("2. MỞ CÀI ĐẶT TRỢ NĂNG");
-        accessibility.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        root.addView(accessibility);
-        captureStatus=text("Chia sẻ màn hình: cần cấp quyền trong phiên",13,Color.LTGRAY); root.addView(captureStatus);
-        accessStatus=text("Trợ năng: đang kiểm tra",13,Color.LTGRAY); root.addView(accessStatus); refreshAccessibilityStatus();
-
-        TextView scanTitle=text("THỬ NGHIỆM NHẬN DIỆN BÀN HOA",17,Color.rgb(255,150,200));
-        scanTitle.setPadding(0,dp(20),0,dp(8)); root.addView(scanTitle);
-        Button pick=button("CHỌN ẢNH CHỤP BÀN CHƠI");
-        pick.setOnClickListener(v->chooseImage()); root.addView(pick);
-        imageStatus=text("Chưa chọn ảnh.",13,Color.LTGRAY); root.addView(imageStatus);
-        LinearLayout dimensions=new LinearLayout(this); dimensions.setGravity(Gravity.CENTER);
-        rowsInput=new EditText(this); rowsInput.setSingleLine(true); rowsInput.setText("8"); rowsInput.setHint("Số hàng"); rowsInput.setTextColor(Color.WHITE); rowsInput.setHintTextColor(Color.GRAY); rowsInput.setInputType(2);
-        colsInput=new EditText(this); colsInput.setSingleLine(true); colsInput.setText("8"); colsInput.setHint("Số cột"); colsInput.setTextColor(Color.WHITE); colsInput.setHintTextColor(Color.GRAY); colsInput.setInputType(2);
-        dimensions.addView(rowsInput,new LinearLayout.LayoutParams(0,dp(54),1));
-        dimensions.addView(colsInput,new LinearLayout.LayoutParams(0,dp(54),1)); root.addView(dimensions);
-        Button scan=button("PHÂN TÍCH MÀU TỪNG Ô"); scan.setOnClickListener(v->analyzeBoard()); root.addView(scan);
-        resultView=text("Kết quả nhận diện sẽ xuất hiện ở đây.",12,Color.WHITE);
-        resultView.setGravity(Gravity.START); resultView.setPadding(dp(10),dp(12),dp(10),dp(12));
+        TextView title=label("BLOSSOM BLAST AI",25,Color.rgb(255,105,180)); title.setTypeface(null,1);
+        root.addView(title); root.addView(label("SMART MOVE ADVISOR • 0.6.0",13,Color.LTGRAY));
+        TextView intro=label("1. Chọn ảnh bàn chơi. 2. Chạm vào tâm từng bông hoa để đánh dấu. 3. Nhấn tìm nước đi.",14,Color.WHITE);
+        intro.setPadding(0,dp(12),0,dp(8)); root.addView(intro);
+        Button pick=button("CHỌN ẢNH CHỤP BÀN CHƠI"); pick.setOnClickListener(v->chooseImage()); root.addView(pick);
+        imageStatus=label("Chưa chọn ảnh.",12,Color.LTGRAY); root.addView(imageStatus);
+        boardView=new BoardEditorView(this);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(430)); bp.topMargin=dp(8); root.addView(boardView,bp);
+        boardView.setListener((x,y)->{
+            String color=classifyAt(x,y);
+            boardView.addPoint(x,y,color);
+            pointStatus.setText("Đã đánh dấu "+boardView.getPoints().size()+" điểm. Điểm mới: "+color);
+            resultView.setText("Đã cập nhật bàn. Nhấn TÌM NƯỚC ĐI để tính lại.");
+        });
+        LinearLayout actions=new LinearLayout(this);
+        Button undo=button("HOÀN TÁC"), clear=button("XÓA ĐIỂM");
+        actions.addView(undo,new LinearLayout.LayoutParams(0,-2,1));
+        actions.addView(clear,new LinearLayout.LayoutParams(0,-2,1)); root.addView(actions);
+        undo.setOnClickListener(v->{boardView.undoPoint();pointStatus.setText("Đã đánh dấu "+boardView.getPoints().size()+" điểm.");});
+        clear.setOnClickListener(v->{boardView.clearPoints();pointStatus.setText("Đã xóa toàn bộ điểm.");resultView.setText("Chạm vào tâm từng bông hoa để đánh dấu.");});
+        pointStatus=label("Chưa có điểm nào. Chạm lên từng bông hoa trong ảnh.",12,Color.LTGRAY); root.addView(pointStatus);
+        Button solve=button("TÌM NƯỚC ĐI TỐT NHẤT"); solve.setOnClickListener(v->solve()); root.addView(solve);
+        resultView=label("Kết quả gợi ý sẽ hiển thị ở đây.",13,Color.WHITE);
+        resultView.setGravity(Gravity.START); resultView.setPadding(dp(12),dp(14),dp(12),dp(14));
         resultView.setBackgroundColor(Color.rgb(35,39,57)); root.addView(resultView);
-        TextView note=text("BẢN THỬ NGHIỆM 0.5.0: bộ phân tích màu đang được sửa nền tảng. Chưa hỗ trợ gợi ý nước đi trên bàn hoa so le; không dùng kết quả màu để tự thao tác game.",12,Color.LTGRAY);
-        note.setPadding(0,dp(14),0,dp(8)); root.addView(note);
-        root.addView(text("Vivo V2425A • BlossomBlastAI 0.5.0",11,Color.GRAY));
+        TextView note=label("Bản 0.6.0 là bộ gợi ý bán tự động: người chơi đánh dấu tâm hoa, ứng dụng phân loại màu và tìm chuỗi liền kề. Không tự chạm hoặc tự chơi; kết quả phụ thuộc độ chính xác khi đánh dấu và luật nối thực tế của màn chơi.",12,Color.LTGRAY);
+        note.setPadding(0,dp(12),0,dp(6)); root.addView(note);
+        root.addView(label("Vivo V2425A • BlossomBlastAI 0.6.0",11,Color.GRAY));
         setContentView(scroll);
     }
-    @Override protected void onResume(){super.onResume();refreshAccessibilityStatus();}
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(resultCode!=RESULT_OK || data==null)return;
-        if(requestCode==REQUEST_CAPTURE && captureStatus!=null){
-            captureStatus.setText("Chia sẻ màn hình: đã cấp quyền trong phiên này");
-            captureStatus.setTextColor(Color.rgb(100,220,140));
-        } else if(requestCode==REQUEST_IMAGE && data.getData()!=null){
-            try(InputStream in=getContentResolver().openInputStream(data.getData())){
+        if(requestCode==REQUEST_IMAGE && resultCode==RESULT_OK && data!=null && data.getData()!=null) {
+            try(InputStream in=getContentResolver().openInputStream(data.getData())) {
                 boardBitmap=BitmapFactory.decodeStream(in);
-                imageStatus.setText(boardBitmap==null?"Không đọc được ảnh. Hãy chọn ảnh PNG/JPG khác.":"Đã chọn ảnh: "+boardBitmap.getWidth()+" × "+boardBitmap.getHeight());
-            }catch(Exception e){imageStatus.setText("Không mở được ảnh: "+e.getMessage());}
+                if(boardBitmap==null) { imageStatus.setText("Không đọc được ảnh. Chọn ảnh PNG/JPG khác."); return; }
+                boardView.setBitmap(boardBitmap);
+                imageStatus.setText("Ảnh đã tải: "+boardBitmap.getWidth()+" × "+boardBitmap.getHeight()+". Chạm vào tâm từng bông hoa.");
+                pointStatus.setText("Chưa có điểm nào.");
+                resultView.setText("Đánh dấu các bông hoa trên ảnh để tìm chuỗi.");
+            } catch(Exception e) { imageStatus.setText("Lỗi mở ảnh: "+e.getMessage()); }
         }
     }
 }
