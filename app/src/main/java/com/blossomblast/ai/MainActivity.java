@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         int best=0;
         for(int i=1;i<bins.length;i++) if(bins[i]>bins[best]) best=i;
         float hue=(best*45f)+22.5f;
-        String name=colorName(hue,0.8f,0.8f);
+        String name=bucketName(best);
         int confidence=(int)(100f*bins[best]/valid);
         return name+" "+confidence+"%";
     }
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this); scroll.addView(root);
         TextView title=text("BLOSSOM BLAST AI",25,Color.rgb(255,105,180)); title.setTypeface(null,1);
         root.addView(title,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(text("GAME ASSISTANT • BOARD SCAN 0.4.0",12,Color.LTGRAY));
+        root.addView(text("GAME ASSISTANT • BOARD SCAN 0.5.0",12,Color.LTGRAY));
         TextView modeTitle=text("CHẾ ĐỘ HOẠT ĐỘNG",15,Color.WHITE);
         LinearLayout modes=new LinearLayout(this); modes.setGravity(Gravity.CENTER);
         for(String label:new String[]{"HỖ TRỢ","TỰ ĐỘNG","BOTH"}) {
@@ -175,9 +175,9 @@ public class MainActivity extends Activity {
         resultView=text("Kết quả nhận diện sẽ xuất hiện ở đây.",12,Color.WHITE);
         resultView.setGravity(Gravity.START); resultView.setPadding(dp(10),dp(12),dp(10),dp(12));
         resultView.setBackgroundColor(Color.rgb(35,39,57)); root.addView(resultView);
-        TextView note=text("BẢN THỬ NGHIỆM: phân loại màu trên lưới đều; chưa phải mô hình AI nhận diện hoa, chưa tính nước đi và chưa tự thao tác game.",12,Color.LTGRAY);
+        TextView note=text("BẢN THỬ NGHIỆM 0.5.0: bộ phân tích màu đang được sửa nền tảng. Chưa hỗ trợ gợi ý nước đi trên bàn hoa so le; không dùng kết quả màu để tự thao tác game.",12,Color.LTGRAY);
         note.setPadding(0,dp(14),0,dp(8)); root.addView(note);
-        root.addView(text("Vivo V2425A • BlossomBlastAI 0.4.0",11,Color.GRAY));
+        root.addView(text("Vivo V2425A • BlossomBlastAI 0.5.0",11,Color.GRAY));
         setContentView(scroll);
     }
     @Override protected void onResume(){super.onResume();refreshAccessibilityStatus();}
