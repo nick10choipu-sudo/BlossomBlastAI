@@ -1,14 +1,14 @@
 package vn.tfttinh.app
 
-import android.app.Activity
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private var imageUri: Uri? = null
     private lateinit var preview: ImageView
     private lateinit var stage: EditText
@@ -17,7 +17,7 @@ class MainActivity : Activity() {
     private lateinit var hp: EditText
     private lateinit var output: TextView
 
-    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             imageUri = uri
             preview.setImageURI(uri)
