@@ -29,13 +29,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build debug APK
+      - name: Build release APK with bundled JavaScript
         working-directory: RubikAI/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: RubikAI-debug-apk
-          path: RubikAI/android/app/build/outputs/apk/debug/app-debug.apk
+          name: RubikAI-release-apk
+          path: RubikAI/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
