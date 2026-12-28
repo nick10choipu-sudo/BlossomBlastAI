@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Rubik AI",
+    "slug": "rubik-ai-camera",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.tinh.rubikai",
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Rubik AI dùng camera để quét khối Rubik."
+        }
+      ]
+    ]
+  }
+}
