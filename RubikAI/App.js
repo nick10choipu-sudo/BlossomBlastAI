@@ -6,6 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 const SIZES=['2×2','3×3','4×4','5×5','6×6','7×7'];
 const FACES=['Trên','Dưới','Trước','Sau','Trái','Phải'];
 const ALGORITHMS=[
+ {title:'2×2 · Xoay góc tầng cuối (Ortega OLL / Sune)',moves:"R U R' U R U2 R'",tip:'Một công thức định hướng góc vàng thường dùng trong phương pháp Ortega; cần nhận diện đúng mặt U và lặp/đổi hướng theo trường hợp.'},
+ {title:'2×2 · Xoay góc vào vị trí (cơ bản)',moves:"R' D' R D",tip:'Công thức thao tác góc trong cách giải từng lớp; không phải lời giải độc lập cho mọi trạng thái 2×2.'},
  {title:'3×3 · Xoay góc trắng vào đúng vị trí',moves:"R' D' R D",tip:'Lặp lại 2–5 lần cho đến khi góc đúng. Giữ viên góc ở vị trí trước-phải-dưới; xoay U để đưa góc tiếp theo vào.'},
  {title:'3×3 · Tầng giữa — cạnh sang phải',moves:"U R U' R' U' F' U F",tip:'Đưa cạnh cần ghép lên tầng trên, màu mặt trước trùng tâm trước rồi thực hiện.'},
  {title:'3×3 · Tầng giữa — cạnh sang trái',moves:"U' L' U L U F U' F'",tip:'Dùng khi cạnh tầng trên cần đưa vào khe trái.'},
@@ -34,7 +36,7 @@ export default function App(){
  <Text style={s.label}>TIẾN ĐỘ QUÉT 6 MẶT</Text><View style={s.row}>{FACES.map((f,i)=><TouchableOpacity key={f} onPress={()=>{setFace(i);setPhoto(shots[i]||null);setCameraMode(!shots[i]);}} style={[s.face,face===i&&s.active]}><Text style={s.txt}>{i+1}. {f}</Text><Text style={{color:shots[i]?'#20e69a':'#7e8ba3',fontSize:10}}>{shots[i]?'Đã chụp':'Chưa chụp'}</Text></TouchableOpacity>)}</View>
  <TouchableOpacity style={[s.btn,{backgroundColor:'#00d9f5',marginTop:18}]} onPress={()=>Alert.alert('Chưa thể tính lời giải tự động','Đã lưu '+Object.keys(shots).length+'/6 ảnh. Hiện ứng dụng đã có thư viện công thức tham khảo bên dưới, nhưng chưa đọc chính xác từng ô màu từ ảnh để dựng trạng thái khối. Không nên đưa ra chuỗi nước đi khi trạng thái chưa được xác thực.')}><Text style={[s.btnText,{color:'#04111b'}]}>✦ PHÂN TÍCH & TÌM CÁCH GIẢI</Text></TouchableOpacity>
  <Text style={s.section}>THƯ VIỆN CÔNG THỨC GIẢI</Text><Text style={s.sub}>Chọn đúng trường hợp trước khi áp dụng. Dấu ' là ngược chiều kim đồng hồ; số 2 là xoay 180°.</Text>
- {ALGORITHMS.filter(a=>size==='2×2'?a.title.startsWith('3×3')===false && a.title.includes('Reduction')===false:a.title.startsWith('3×3')||a.title.includes('4×4')||a.title.includes('Reduction')).map((a,i)=><View key={a.title} style={s.alg}><Text style={s.algTitle}>{a.title}</Text><Text selectable style={s.moves}>{a.moves}</Text><Text style={s.noteTxt}>{a.tip}</Text></View>)}
+ {ALGORITHMS.filter(a=>size==='2×2'?a.title.startsWith('2×2'):a.title.startsWith('3×3')||a.title.includes('4×4')||a.title.includes('Reduction')).map((a,i)=><View key={a.title} style={s.alg}><Text style={s.algTitle}>{a.title}</Text><Text selectable style={s.moves}>{a.moves}</Text><Text style={s.noteTxt}>{a.tip}</Text></View>)}
  <View style={s.note}><Text style={s.noteTitle}>Cách giải khối lớn {size}</Text><Text style={s.noteTxt}>Khối 4×4–7×7 thường dùng Reduction: giải tâm, ghép các mảnh cạnh thành 12 cạnh hoàn chỉnh, sau đó giải như 3×3. Khối chẵn 4×4/6×6 có thể gặp parity. Công thức ở đây là tài liệu hướng dẫn, không phải lời giải được tính từ ảnh Rubik của bạn.</Text></View>
  <Text style={s.foot}>RUBIK AI 0.2 · Đã thêm thư viện công thức tham khảo. Nhận diện màu và solver tự động vẫn đang phát triển.</Text>
  </ScrollView></SafeAreaView>;
